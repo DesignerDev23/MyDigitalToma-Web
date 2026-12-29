@@ -1,0 +1,43 @@
+@font-face {
+  font-family: 'Sora';
+  src: url('../../assets/fonts/sora-latin.woff2') format('woff2');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Outfit';
+  src: url('../../assets/fonts/outfit-latin.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Downloaded only when a Nigerian character or the naira sign is on the page. */
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('../../assets/fonts/noto-sans-ng.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00C0-00FF, U+014A-014B, U+0181, U+0186, U+018A, U+0190, U+0198-0199, U+01B3-01B4,
+    U+01CD-01DC, U+01F8-01F9, U+0253-0254, U+0257, U+025B, U+02BC, U+0300-030F, U+0323, U+0325, U+0329,
+    U+0331, U+1E00-1EFF, U+20A6;
+}
+
+@font-face {
+  font-family: 'Sora Fallback';
+  src: local('Arial');
+  size-adjust: 112%;
+  ascent-override: 87%;
+  descent-override: 26%;
+}
+
+@font-face {
+  font-family: 'Outfit Fallback';
+  src: local('Arial');
+  size-adjust: 96%;
+  ascent-override: 104%;
+  descent-override: 27%;
+}

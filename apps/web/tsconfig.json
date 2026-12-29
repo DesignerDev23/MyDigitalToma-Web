@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "mdx"],
+    "incremental": true,
+    "allowImportingTsExtensions": false,
+    "plugins": [{ "name": "next" }]
+  },
+  "include": ["next-env.d.ts", "src/**/*", "next.config.ts", ".next/types/**/*.ts"]
+}

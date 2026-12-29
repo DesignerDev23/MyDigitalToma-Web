@@ -1,0 +1,16 @@
+@import '@mdt/ui/styles.css';
+@source './';
+
+@layer components {
+  .tour-spotlight {
+    box-shadow: 0 0 0 2px var(--signal), 0 0 0 200vmax var(--overlay);
+    transition: all 240ms var(--ease-standard);
+  }
+  .ink-sidebar {
+    background-color: var(--brand-ink);
+    background-image: linear-gradient(180deg, var(--brand-ink) 55%, color-mix(in srgb, var(--chart-1) 22%, var(--brand-ink)));
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
