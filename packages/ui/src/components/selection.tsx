@@ -67,18 +67,27 @@ export function Select<T extends string = string>({ value, onValueChange, option
   );
 }
 
-export function Combobox<T extends string = string>({ value, onValueChange, options, placeholder = 'Search…', disabled, loading, invalid, label = 'Options', className, emptyText = 'No matches' }: SelectProps<T> & { emptyText?: string }) {
+export function Combobox<T extends string = string>({ value, onValueChange, options, placeholder = 'Search…', disabled, loading, invalid, label = 'Options', className, emptyText = 'No matches', onQueryChange, onOpenChange, searching, selectedLabel, ariaLabel }: SelectProps<T> & { emptyText?: string; onQueryChange?: (query: string) => void; onOpenChange?: (open: boolean) => void; searching?: boolean; selectedLabel?: string; ariaLabel?: string }) {
   const field = useFieldProps({ invalid });
   const listId = useId();
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [open, setOpenState] = useState(false);
+  const [query, setQueryState] = useState('');
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
+  const setQuery = (next: string) => {
+    setQueryState(next);
+    onQueryChange?.(next);
+  };
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
-  const selected = options.find((o) => o.value === value);
+  const shown = selectedLabel ?? options.find((o) => o.value === value)?.label;
+  const remote = !!onQueryChange;
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? options.filter((o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)) : options;
-  }, [options, query]);
+    return q && !remote ? options.filter((o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)) : options;
+  }, [options, query, remote]);
 
   const choose = (option?: Option<T>) => {
     if (!option || option.disabled) return;
@@ -102,8 +111,8 @@ export function Combobox<T extends string = string>({ value, onValueChange, opti
         setActive(Math.max(0, options.findIndex((x) => x.value === value)));
       }}
     >
-      <RPopover.Trigger {...field} aria-label={undefined} disabled={disabled || loading} aria-busy={loading || undefined} aria-haspopup="listbox" className={cn(controlClass, 'flex items-center justify-between gap-3 text-left', className)}>
-        <span className={cn('truncate', !selected && 'text-fg-muted')}>{selected?.label ?? placeholder}</span>
+      <RPopover.Trigger {...field} aria-label={ariaLabel} disabled={disabled || loading} aria-busy={loading || undefined} aria-haspopup="listbox" className={cn(controlClass, 'flex items-center justify-between gap-3 text-left', className)}>
+        <span className={cn('truncate', !shown && 'text-fg-muted')}>{shown ?? placeholder}</span>
         {loading ? <Spinner size={16} /> : <Icon icon={ChevronsUpDown} size={16} className="text-fg-muted" />}
       </RPopover.Trigger>
       <RPopover.Portal>
@@ -117,6 +126,7 @@ export function Combobox<T extends string = string>({ value, onValueChange, opti
             aria-activedescendant={filtered[active] ? `${listId}-${active}` : undefined}
             value={query}
             placeholder="Type to filter"
+            maxLength={remote ? 120 : undefined}
             onChange={(e) => {
               setQuery(e.target.value);
               setActive(0);
@@ -135,7 +145,8 @@ export function Combobox<T extends string = string>({ value, onValueChange, opti
             }}
             className="h-control w-full border-b bg-card px-control text-body text-fg placeholder:text-fg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
           />
-          <ul ref={listRef} id={listId} role="listbox" aria-label={label} className="max-h-64 overflow-y-auto p-1.5">
+          {searching && <div className="indeterminate h-0.5" aria-hidden="true" />}
+          <ul ref={listRef} id={listId} role="listbox" aria-label={label} aria-busy={searching || undefined} className="max-h-64 overflow-y-auto p-1.5">
             {filtered.map((o, i) => (
               <li
                 key={o.value}
@@ -155,7 +166,7 @@ export function Combobox<T extends string = string>({ value, onValueChange, opti
                 {o.value === value && <Icon icon={Check} size={16} className="text-accent-text" />}
               </li>
             ))}
-            {!filtered.length && <li className="px-3 py-4 text-center text-label text-fg-muted">{emptyText}</li>}
+            {!filtered.length && <li role="presentation" className="px-3 py-4 text-center text-label text-fg-muted">{searching ? 'Searching…' : emptyText}</li>}
           </ul>
         </RPopover.Content>
       </RPopover.Portal>

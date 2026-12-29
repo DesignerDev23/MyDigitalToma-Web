@@ -1,4 +1,4 @@
-// Starts the website (3000) and the app (5173) together.
+// Starts the website (3000), the app (5173) and the admin console (5174) together.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -8,6 +8,7 @@ const bin = (root, pkg, file) => resolve(dirname(createRequire(resolve(root, 'pa
 const servers = [
   ['apps/web', bin('apps/web', 'next', 'dist/bin/next'), ['dev', '--port', '3000']],
   ['apps/app', bin('apps/app', 'vite', 'bin/vite.js'), []],
+  ['apps/admin', bin('apps/admin', 'vite', 'bin/vite.js'), []],
 ].map(([cwd, script, args]) => spawn(process.execPath, [script, ...args], { cwd, stdio: 'inherit' }));
 
 const stop = (code = 0) => {

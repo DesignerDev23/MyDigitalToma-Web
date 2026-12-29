@@ -71,3 +71,14 @@ Where `docs/brief.md`, `docs/brand.pdf` and the product prompt disagree, this fi
 50. **Checkout confirmation.** Plan and add-on purchases open a confirmation dialog with the billing email, coupon and charges. If the selection changes after a coupon is applied, the customer checks the coupon again with a button, which respects the validation limit.
 51. **Renewing.** Manually granted plans and plans set to end can be renewed through a new checkout. `/billing?plan=<code>` reopens checkout for that plan.
 52. **Mock checkout.** The development backend reports Paystack so coupons and add-ons can be tried, and sends checkout to the simulated checkout page. `SAVE20` and `FREE100` are its sample coupons.
+
+## Admin console
+
+53. **Separate app.** The staff console is `apps/admin` on port 5174. Admin endpoints are exported only from `@mdt/api/platform`, so they stay out of the customer bundle.
+54. **Shared app components.** Panels, page states, navigation and lazy charts moved from `apps/app` into `@mdt/ui/app`. Both apps import them from there.
+55. **Configurable API client.** `ApiClient` accepts refresh and logout paths, a default auth mode, a session name and a per-request bearer token. The defaults keep the customer app unchanged. The admin client uses `mdt-admin-session` names and never sends `X-Organization-Id`.
+56. **Endpoint table.** Each admin endpoint declares its permission, body schema, accepted filters and timeout. Queries for endpoints the role cannot use are never sent, and request bodies are validated against strict schemas before sending.
+57. **Admin forms.** Writes go through one confirmation dialog. Money is entered in naira and sent in kobo, and date-time inputs are read as Lagos time and sent as UTC.
+58. **Pagination.** Lists without a total request one extra row to learn whether another page exists. Filters and the page number live in the URL.
+59. **Latest-200 lists.** Search endpoints back the workspace, user and audit pages. The latest-200 workspace and user lists resolve names for ids, and the latest audit entries feed recent activity on the dashboard.
+60. **Support access.** Support staff see a countdown for their grant. Workspace data is hidden when it expires, and the audited snapshot loads only when opened.

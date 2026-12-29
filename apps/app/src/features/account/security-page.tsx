@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isApiError, rules, type User } from '@mdt/api';
 import { Badge, Banner, Button, Dialog, Field, isValidPassword, OtpInput, PasswordChecklist, PasswordInput } from '@mdt/ui';
+import { QrCode } from '@mdt/ui/app';
 import { Copy, KeyRound, ShieldCheck } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { encode } from 'uqr';
 import { z } from 'zod';
 import { useAction, useInvalidate, useSetCached } from '../../api/actions';
 import { useEndpoint } from '../../api/hooks';
@@ -58,28 +58,6 @@ function ChangePassword() {
         </Button>
       </form>
     </Panel>
-  );
-}
-
-/** Dark modules on white in both themes so authenticator apps can scan it. */
-function QrCode({ value }: { value: string }) {
-  const qr = useMemo(() => {
-    const { data } = encode(value, { border: 4, ecc: 'M' });
-    let path = '';
-    data.forEach((row, y) =>
-      row.forEach((dark, x) => {
-        if (dark) path += `M${x} ${y}h1v1h-1z`;
-      }),
-    );
-    return { size: data.length, path };
-  }, [value]);
-  return (
-    <div data-theme="light" className="w-fit shrink-0 overflow-hidden rounded-md border bg-card">
-      <svg role="img" aria-label="QR code for your authenticator app" viewBox={`0 0 ${qr.size} ${qr.size}`} shapeRendering="crispEdges" className="block size-52">
-        <rect width={qr.size} height={qr.size} className="fill-card" />
-        <path d={qr.path} className="fill-fg" />
-      </svg>
-    </div>
   );
 }
 

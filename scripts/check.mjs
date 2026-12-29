@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { freemem } from 'node:os';
 import { resolve } from 'node:path';
 
-const roots = { ui: 'packages/ui', api: 'packages/api', web: 'apps/web', app: 'apps/app' };
+const roots = { ui: 'packages/ui', api: 'packages/api', web: 'apps/web', app: 'apps/app', admin: 'apps/admin' };
 const args = process.argv.slice(2);
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(/[\s,+]+/).filter(Boolean);
 const unknown = only?.filter((p) => !roots[p]);
@@ -49,6 +49,7 @@ async function many(jobs, serial = false) {
 
 const builds = {
   app: () => node(bin('vite', 'bin/vite.js', resolve(roots.app, 'package.json')), ['build', '--logLevel', 'warn'], roots.app),
+  admin: () => node(bin('vite', 'bin/vite.js', resolve(roots.admin, 'package.json')), ['build', '--logLevel', 'warn'], roots.admin),
   web: () => node(bin('next', 'dist/bin/next', resolve(roots.web, 'package.json')), ['build'], roots.web),
 };
 

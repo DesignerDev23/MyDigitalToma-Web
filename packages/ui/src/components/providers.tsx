@@ -6,9 +6,9 @@ import { ThemeProvider } from '../theme/theme-provider';
 import { ToastProvider } from './feedback';
 import { TooltipProvider } from './overlay';
 
-export function UIProvider({ children }: { children: ReactNode }) {
+export function UIProvider({ children, defaultDensity }: { children: ReactNode; defaultDensity?: 'comfortable' | 'compact' }) {
   return (
-    <ThemeProvider>
+    <ThemeProvider defaultDensity={defaultDensity}>
       <MotionProvider>
         <TooltipProvider>
           <ToastProvider>{children}</ToastProvider>

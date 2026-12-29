@@ -11,6 +11,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @mdt/web dev",
     "dev:app": "pnpm --filter @mdt/app dev",
+    "dev:admin": "pnpm --filter @mdt/admin dev",
     "typecheck": "pnpm -r --parallel typecheck",
     "lint": "eslint --cache --cache-location .cache/eslint .",
     "test": "vitest run",

@@ -17,7 +17,8 @@ import {
   useTheme,
   type Command,
 } from '@mdt/ui';
-import { Compass, LifeBuoy, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Keyboard, Search, Rows3, Building2, ChevronsUpDown, ChevronRight } from 'lucide-react';
+import { Breadcrumbs, NavGroups, SkipLink } from '@mdt/ui/app';
+import { Compass, LifeBuoy, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Keyboard, Search, Rows3, Building2, ChevronsUpDown } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
@@ -31,7 +32,7 @@ import { useCan } from '../permissions/gate';
 import { roleLabels } from '../permissions/permissions';
 import { useSession, useWorkspace } from '../session/session-provider';
 import { BillingBanner } from './billing-banner';
-import { accountItems, billingItems, breadcrumbsFor, navGroups, type NavGroup } from './navigation';
+import { accountItems, billingItems, breadcrumbsFor, navGroups } from './navigation';
 import { ProductTour } from './tour';
 
 const shortcuts: Array<[string, string]> = [
@@ -46,44 +47,7 @@ const shortcuts: Array<[string, string]> = [
 ];
 const goTo: Record<string, string> = { d: '/', m: '/mentions', i: '/insights' };
 
-const isUnder = (pathname: string, path: string) => (path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`));
 const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
-
-function NavGroups({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collapsed?: boolean; onNavigate?: () => void }) {
-  const { pathname } = useLocation();
-  return (
-    <div className="flex flex-col gap-5">
-      {groups.map((group) => (
-        <div key={group.label}>
-          <p className={cn('eyebrow mb-1.5 px-3', collapsed && 'sr-only')}>{group.label}</p>
-          <ul className="flex flex-col gap-0.5">
-            {group.items.map((item) => {
-              const isActive = isUnder(pathname, item.path);
-              const link = (
-                <Link
-                  to={item.path}
-                  onClick={onNavigate}
-                  aria-current={isActive ? 'page' : undefined}
-                  aria-label={collapsed ? item.label : undefined}
-                  className={cn(
-                    'h-control-sm relative flex items-center gap-3 rounded-md px-3 font-medium transition-colors',
-                    collapsed && 'justify-center px-0',
-                    isActive ? 'bg-tint-strong text-fg' : 'text-fg-soft hover:bg-hover hover:text-fg',
-                  )}
-                >
-                  <Icon icon={item.icon} size={18} className={isActive ? 'text-accent-text' : undefined} />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                  {isActive && <span aria-hidden="true" className={cn('signal-dot', collapsed ? 'absolute top-1.5 right-2 size-1.5' : 'ml-auto')} />}
-                </Link>
-              );
-              return <li key={item.path}>{collapsed ? <Tooltip content={item.label} side="right">{link}</Tooltip> : link}</li>;
-            })}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function SearchForm({ className, onDone }: { className?: string; onDone?: () => void }) {
   const navigate = useNavigate();
@@ -223,9 +187,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <a href="#main" className="sr-only z-toast rounded-md bg-accent px-4 py-3 font-medium text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
-        Skip to content
-      </a>
+      <SkipLink />
 
       <aside data-theme="dark" data-surface="ink" data-tour="nav" className={cn('ink-sidebar fixed inset-y-0 left-0 z-nav hidden flex-col border-r transition-[width] duration-300 lg:flex', collapsed ? 'w-19' : 'w-64')}>
         <div className={cn('flex h-16 shrink-0 items-center px-5', collapsed && 'justify-center px-0')}>
@@ -338,26 +300,7 @@ export function AppShell() {
         {mobileSearch && <SearchForm className="sticky top-16 z-sticky border-b bg-card p-3 md:hidden" onDone={() => setMobileSearch(false)} />}
 
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-360 flex-1 px-4 pt-5 pb-28 outline-none sm:px-6 lg:px-8 lg:pb-12">
-          <nav aria-label="Breadcrumb" className="mb-4">
-            <ol className="flex flex-wrap items-center gap-1 text-label text-fg-muted">
-              {crumbs.map((c, i) => (
-                <li key={c.label} className="flex items-center gap-1">
-                  {i > 0 && <Icon icon={ChevronRight} size={14} />}
-                  {c.path ? (
-                    <Link to={c.path} className="rounded-sm hover:text-fg hover:underline">
-                      {c.label}
-                    </Link>
-                  ) : i === crumbs.length - 1 ? (
-                    <span aria-current="page" className="font-medium text-fg-soft">
-                      {c.label}
-                    </span>
-                  ) : (
-                    <span>{c.label}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </nav>
+          <Breadcrumbs items={crumbs} />
           {!online && (
             <Banner tone="warning" title="You are offline" className="mb-6">
               What you see may be out of date. We will refresh when you reconnect.

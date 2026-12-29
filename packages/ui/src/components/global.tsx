@@ -37,7 +37,7 @@ export function useCommandShortcut(onTrigger: () => void) {
   }, []);
 }
 
-export function CommandPalette({ open, onOpenChange, commands, onSearch, loading, error, placeholder = 'Search pages and actions' }: { open: boolean; onOpenChange: (open: boolean) => void; commands: Command[]; onSearch?: (query: string) => void; loading?: boolean; error?: string; placeholder?: string }) {
+export function CommandPalette({ open, onOpenChange, commands, onSearch, results, onQueryChange, loading, error, placeholder = 'Search pages and actions' }: { open: boolean; onOpenChange: (open: boolean) => void; commands: Command[]; onSearch?: (query: string) => void; results?: Command[]; onQueryChange?: (query: string) => void; loading?: boolean; error?: string; placeholder?: string }) {
   const id = useId();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -52,12 +52,16 @@ export function CommandPalette({ open, onOpenChange, commands, onSearch, loading
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const found = q ? commands.filter((c) => `${c.label} ${c.group} ${c.keywords ?? ''}`.toLowerCase().includes(q)) : commands;
+    const found = q ? [...(results ?? []), ...commands.filter((c) => `${c.label} ${c.group} ${c.keywords ?? ''}`.toLowerCase().includes(q))] : commands;
     if (q && onSearch) {
       return [...found, { id: '__search', label: `Search mentions for “${query.trim()}”`, group: 'Mentions', icon: Search, onSelect: () => onSearch(query.trim()) }];
     }
     return found;
-  }, [commands, query, onSearch]);
+  }, [commands, query, onSearch, results]);
+
+  useEffect(() => {
+    onQueryChange?.(open ? query.trim() : '');
+  }, [open, query, onQueryChange]);
 
   const groups = useMemo(() => {
     const map = new Map<string, Array<{ item: Command; index: number }>>();

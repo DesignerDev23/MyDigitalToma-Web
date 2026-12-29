@@ -46,7 +46,7 @@ function write(key: string, value: string) {
 
 const asTheme = (value: string | null): ThemePreference =>
   value === 'light' || value === 'dark' ? value : 'system';
-const asDensity = (value: string | null): Density => (value === 'compact' ? 'compact' : 'comfortable');
+const asDensity = (value: string | null, fallback: Density): Density => (value === 'compact' || value === 'comfortable' ? value : fallback);
 
 function systemTheme(): ResolvedTheme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -71,23 +71,23 @@ function applyTheme(next: ResolvedTheme, animate: boolean) {
   window.setTimeout(() => root.classList.remove('theme-transition'), 320);
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+export function ThemeProvider({ children, defaultDensity = 'comfortable' }: { children: ReactNode; defaultDensity?: Density }) {
   const [theme, setThemeState] = useState<ThemePreference>('system');
   const [system, setSystem] = useState<ResolvedTheme>('light');
-  const [density, setDensityState] = useState<Density>('comfortable');
+  const [density, setDensityState] = useState<Density>(defaultDensity);
   const [ready, setReady] = useState(false);
   const userChange = useRef(false);
 
   useEffect(() => {
     setThemeState(asTheme(read(THEME_STORAGE_KEY)));
-    setDensityState(asDensity(read(DENSITY_STORAGE_KEY)));
+    setDensityState(asDensity(read(DENSITY_STORAGE_KEY), defaultDensity));
     setSystem(systemTheme());
     setReady(true);
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const onMedia = () => setSystem(systemTheme());
     const onStorage = (event: StorageEvent) => {
       if (event.key === THEME_STORAGE_KEY) setThemeState(asTheme(event.newValue));
-      if (event.key === DENSITY_STORAGE_KEY) setDensityState(asDensity(event.newValue));
+      if (event.key === DENSITY_STORAGE_KEY) setDensityState(asDensity(event.newValue, defaultDensity));
     };
     media.addEventListener('change', onMedia);
     window.addEventListener('storage', onStorage);
@@ -95,7 +95,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       media.removeEventListener('change', onMedia);
       window.removeEventListener('storage', onStorage);
     };
-  }, []);
+  }, [defaultDensity]);
 
   const resolvedTheme: ResolvedTheme = theme === 'system' ? system : theme;
 

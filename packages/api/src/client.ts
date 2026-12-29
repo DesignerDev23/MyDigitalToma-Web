@@ -16,6 +16,8 @@ export interface RequestOptions<S extends z.ZodType> {
   timeoutMs?: number;
   signal?: AbortSignal;
   organizationId?: string;
+  /** Sends this request with a one-off bearer token that never becomes the session token. */
+  bearer?: string;
 }
 
 export interface DownloadedFile {
@@ -34,6 +36,14 @@ export interface ClientOptions {
   marker?: GenerationMarker;
   defaultTimeoutMs?: number;
   onError?: (error: ApiError) => void;
+  refreshPath?: string;
+  logoutPath?: string;
+  csrfPath?: string;
+  defaultAuth?: Auth;
+  /** Prefix for the lock, channel and generation marker names. */
+  sessionName?: string;
+  /** Body sent with refresh and logout. */
+  sessionBody?: unknown;
 }
 
 /** A shared counter that shows another tab refreshed. Holds no secret. */
@@ -121,14 +131,25 @@ export class ApiClient {
   private readonly errorListeners = new Set<(error: ApiError) => void>();
   private tokenArrived: Array<() => void> = [];
   private unsubscribe: () => void;
+  private readonly refreshPath: string;
+  private readonly logoutPath: string;
+  private readonly csrfPath: string;
+  private readonly defaultAuth: Auth;
+  private readonly sessionBody: unknown;
 
   constructor(options: ClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '');
     this.healthUrl = (options.healthUrl ?? '').replace(/\/+$/, '');
     this.fetcher = options.fetch ?? ((input, init) => fetch(input, init));
-    this.lock = options.lock ?? browserLock();
-    this.channel = options.channel ?? browserChannel();
-    this.marker = options.marker ?? storageMarker();
+    const name = options.sessionName ?? 'mdt-session';
+    this.lock = options.lock ?? browserLock(name);
+    this.channel = options.channel ?? browserChannel(name);
+    this.marker = options.marker ?? storageMarker(`${name}-generation`);
+    this.refreshPath = options.refreshPath ?? '/auth/refresh';
+    this.logoutPath = options.logoutPath ?? '/auth/logout';
+    this.csrfPath = options.csrfPath ?? '/auth/csrf';
+    this.defaultAuth = options.defaultAuth ?? 'tenant';
+    this.sessionBody = options.sessionBody;
     this.defaultTimeoutMs = options.defaultTimeoutMs ?? 20_000;
     this.generation = this.marker.read();
     if (options.onError) this.errorListeners.add(options.onError);
@@ -220,9 +241,9 @@ export class ApiClient {
   csrf(force = false): Promise<string> {
     if (this.csrfToken && !force) return Promise.resolve(this.csrfToken);
     this.csrfInFlight ??= (async () => {
-      const response = await this.send({ method: 'GET', path: '/auth/csrf' });
+      const response = await this.send({ method: 'GET', path: this.csrfPath });
       const body = (await response.json()) as { csrfToken?: string };
-      if (!body.csrfToken) throw new ApiError(response.status, 'INVALID_RESPONSE', 'Missing CSRF token', { path: '/auth/csrf' });
+      if (!body.csrfToken) throw new ApiError(response.status, 'INVALID_RESPONSE', 'Missing CSRF token', { path: this.csrfPath });
       this.csrfToken = body.csrfToken;
       this.channel.post({ type: 'csrf', csrfToken: body.csrfToken, from: this.tabId });
       return body.csrfToken;
@@ -235,18 +256,18 @@ export class ApiClient {
   /** Must be called while holding the session lock. */
   private async csrfPost(path: string, token?: string | null): Promise<Response> {
     try {
-      return await this.send({ method: 'POST', path, token, csrf: await this.csrf() });
+      return await this.send({ method: 'POST', path, token, body: this.sessionBody, csrf: await this.csrf() });
     } catch (error) {
       if (!isApiError(error) || error.code !== 'CSRF_FAILED') throw error;
-      return this.send({ method: 'POST', path, token, csrf: await this.csrf(true) });
+      return this.send({ method: 'POST', path, token, body: this.sessionBody, csrf: await this.csrf(true) });
     }
   }
 
   private async refreshLocked(): Promise<string> {
     try {
-      const response = await this.csrfPost('/auth/refresh');
+      const response = await this.csrfPost(this.refreshPath);
       const body = (await response.json()) as { accessToken?: string };
-      if (!body.accessToken) throw new ApiError(response.status, 'INVALID_RESPONSE', 'Missing access token', { path: '/auth/refresh' });
+      if (!body.accessToken) throw new ApiError(response.status, 'INVALID_RESPONSE', 'Missing access token', { path: this.refreshPath });
       this.setToken(body.accessToken);
       return body.accessToken;
     } catch (error) {
@@ -324,12 +345,12 @@ export class ApiClient {
         await this.awaitPeerToken();
         if (!this.accessToken) return;
         try {
-          await this.csrfPost('/auth/logout', this.accessToken);
+          await this.csrfPost(this.logoutPath, this.accessToken);
         } catch (error) {
           if (!isApiError(error) || error.status !== 401) throw error;
-          const response = await this.csrfPost('/auth/refresh');
+          const response = await this.csrfPost(this.refreshPath);
           const body = (await response.json()) as { accessToken: string };
-          await this.csrfPost('/auth/logout', body.accessToken);
+          await this.csrfPost(this.logoutPath, body.accessToken);
         }
       });
     } catch {
@@ -404,9 +425,9 @@ export class ApiClient {
   }
 
   async request<S extends z.ZodType>(options: RequestOptions<S>): Promise<z.output<S>> {
-    const { schema, auth = 'tenant', method = 'GET', ...rest } = options;
+    const { schema, auth = this.defaultAuth, method = 'GET', bearer, ...rest } = options;
     try {
-      const response = await this.authorised({ ...rest, method, auth });
+      const response = bearer ? await this.send({ ...rest, method, token: bearer, organizationId: null }) : await this.authorised({ ...rest, method, auth });
       const data: unknown = response.status === 204 ? undefined : await response.json();
       const parsed = schema.safeParse(data);
       if (!parsed.success) {
@@ -422,7 +443,7 @@ export class ApiClient {
 
   async download(path: string, fallbackName: string, signal?: AbortSignal): Promise<DownloadedFile> {
     try {
-      const response = await this.authorised({ method: 'GET', path, auth: 'tenant', timeoutMs: 60_000, signal });
+      const response = await this.authorised({ method: 'GET', path, auth: this.defaultAuth, timeoutMs: 60_000, signal });
       const blob = await response.blob();
       return { blob, filename: filenameFrom(response.headers.get('content-disposition'), fallbackName) };
     } catch (error) {
@@ -432,7 +453,7 @@ export class ApiClient {
 
   /** Opens an authenticated Server-Sent Events stream. */
   stream(path: string, signal?: AbortSignal, timeoutMs = 40_000): Promise<Response> {
-    return this.authorised({ method: 'GET', path, auth: 'tenant', stream: true, timeoutMs, signal });
+    return this.authorised({ method: 'GET', path, auth: this.defaultAuth, stream: true, timeoutMs, signal });
   }
 
   async health(kind: 'health' | 'ready' = 'ready'): Promise<boolean> {

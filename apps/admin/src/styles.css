@@ -1,0 +1,30 @@
+@import '@mdt/ui/styles.css';
+@source './';
+
+@layer components {
+  .ink-sidebar {
+    background-color: var(--brand-ink);
+    background-image: linear-gradient(180deg, var(--brand-ink) 55%, color-mix(in srgb, var(--chart-1) 22%, var(--brand-ink)));
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (max-width: 767px) {
+  main table:not(.border-separate) :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+  main table:not(.border-separate) :is(th, td):first-child {
+    padding-left: 0.75rem;
+  }
+  main table:not(.border-separate) :is(th, td):last-child {
+    padding-right: 0.75rem;
+  }
+  main table td:not(.tabular) {
+    overflow-wrap: anywhere;
+  }
+  main table td.tabular {
+    white-space: nowrap;
+  }
+}

@@ -1,10 +1,13 @@
-import { Banner, BrandPattern, Button, Field, Icon, isValidPassword, Logo, PasswordChecklist, PasswordInput, ThemeToggle, type InputProps, type Tone } from '@mdt/ui';
+import { Banner, BrandPattern, Icon, Logo, ThemeToggle, type Tone } from '@mdt/ui';
+import { useCooldown } from '@mdt/ui/app';
 import { ShieldCheck } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { config, websiteLink } from '../../config';
 import { errorMessage, isCooldown } from '../../lib/errors';
 import { useTitle } from '../../components/states';
+
+export { NewPasswordField, safeNext, SubmitButton, useCooldown } from '@mdt/ui/app';
 
 export function AuthLayout({ title, description, children, footer }: { title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   useTitle(title);
@@ -70,25 +73,6 @@ export function FormError({ error, action, tone = 'error' }: { error: unknown; a
   );
 }
 
-export function useCooldown() {
-  const [until, setUntil] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (until <= Date.now()) return;
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-      if (Date.now() >= until) window.clearInterval(timer);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [until]);
-  const start = useCallback((ms: number) => {
-    const t = Date.now();
-    setNow(t);
-    setUntil(t + ms);
-  }, []);
-  return { remaining: Math.max(0, Math.ceil((until - now) / 1000)), start };
-}
-
 /** Wraps a form submission: pending state, error capture and a pause after rate limits. */
 export function useSubmit() {
   const [pending, setPending] = useState(false);
@@ -117,26 +101,6 @@ export function useSubmit() {
   return { pending, error, setError, run, wait: cooldown.remaining };
 }
 
-export function SubmitButton({ children, label, pending, wait }: { children: ReactNode; label?: string; pending: boolean; wait: number }) {
-  return (
-    <Button type="submit" size="lg" className="w-full" loading={pending} loadingLabel={label} disabled={wait > 0}>
-      {wait > 0 ? `Try again in ${wait}s` : children}
-    </Button>
-  );
-}
-
-export function NewPasswordField({ value, error, showErrors, label = 'Password', ...input }: { value: string; error?: string; showErrors?: boolean; label?: string } & Omit<InputProps, 'value'>) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-3">
-      <Field label={label} error={error}>
-        <PasswordInput autoComplete="new-password" aria-describedby={id} {...input} />
-      </Field>
-      <PasswordChecklist id={id} value={value} showErrors={showErrors && !isValidPassword(value)} />
-    </div>
-  );
-}
-
 /** Takes a one-time token from the URL and removes it from the address bar. */
 export function useOneTimeToken(): string | null {
   const location = useLocation();
@@ -150,5 +114,3 @@ export function useOneTimeToken(): string | null {
   }, [location.pathname, location.search, navigate]);
   return token;
 }
-
-export const safeNext = (next: string | null) => (next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/');
