@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://mydigitaltoma-app-qlv8u.ondigitalocean.app/api/:path*" },
+    { "source": "/health", "destination": "https://mydigitaltoma-app-qlv8u.ondigitalocean.app/health" },
+    { "source": "/ready", "destination": "https://mydigitaltoma-app-qlv8u.ondigitalocean.app/ready" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

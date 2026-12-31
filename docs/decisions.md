@@ -32,10 +32,10 @@ Where `docs/brief.md`, `docs/brand.pdf` and the product prompt disagree, this fi
 
 24. **Design gate.** The phase 2 design was approved, so the separate home and dashboard preview was skipped and work continued into phases 3 and 4.
 25. **Health checks.** `/health` and `/ready` are on the API root. A failure is retried before the outage banner appears.
-26. **Development proxy.** The app calls `/api/v1`, `/health` and `/ready` on its own origin while the API is on another site. Once custom domains exist and the backend's `CORS_ORIGINS` lists the frontend origins, only environment variables change.
+26. **API proxy.** The customer app and admin console call `/api/v1`, `/health` and `/ready` on their own origin. Vite does this in development, and Vercel rewrites do it in production, so the refresh cookie stays first-party while `COOKIE_SAMESITE` is `lax`.
 27. **Credentials.** The app sends `credentials: "include"`. The website's public `GET /plans` request is sent without cookies.
 28. **Website pricing.** Pricing is prerendered from `GET /plans` and refreshed in the browser. If neither works, a retry is shown; sample prices are never substituted.
-29. **Hosting.** Both frontends are hosted on Vercel. The repository lives on GitHub and CI runs on GitHub Actions.
+29. **Hosting.** The website, customer app and admin console are three Vercel projects from this repository, with root directories `apps/web`, `apps/app` and `apps/admin`. Local ports stay for development. In production the customer app and admin console proxy `/api` so the refresh cookie stays first-party. The repository lives on GitHub and CI runs on GitHub Actions.
 30. **Gallery.** The component gallery is a development tool in `packages/ui/gallery` and is not deployed.
 31. **Analytics and monitoring.** Provider-neutral hooks only. No third-party service is added.
 32. **TikTok.** Advertised on the website as available through smart search.

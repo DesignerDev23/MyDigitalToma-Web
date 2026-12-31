@@ -143,7 +143,20 @@ function RecentAlerts() {
 }
 
 function LastRun({ run }: { run: Dashboard['lastRun'] }) {
-  const frequency = useUsage().data?.limits.check_frequency_minutes;
+  const schedule = useEndpoint('collectionSettings');
+  const usage = useUsage();
+  const frequency = schedule.data?.effectiveIntervalMinutes ?? usage.data?.limits.check_frequency_minutes;
+  const scheduleNote = !schedule.data
+    ? frequency
+      ? ` · Searches run ${frequencyLabel(frequency)}`
+      : ''
+    : !schedule.data.enabled
+      ? ' · Automatic search is off'
+      : schedule.data.scheduleMode === 'daily'
+        ? ` · Searches run daily at ${schedule.data.dailyTime ?? '09:00'}`
+        : frequency
+          ? ` · Searches run ${frequencyLabel(frequency)}`
+          : '';
   return (
     <Panel title="Last search" icon={Radar} action={<TextLink to="/collection">History</TextLink>}>
       {run ? (
@@ -152,7 +165,7 @@ function LastRun({ run }: { run: Dashboard['lastRun'] }) {
           <p className="font-display text-section text-fg">{isActiveRun(run.status) ? 'Searching now' : run.status === 'failed' ? 'Did not finish' : `${plural(run.mentions_saved, 'new mention')}`}</p>
           <p className="text-label text-fg-muted">
             {timeAgo(run.finished_at ?? run.started_at ?? run.created_at)}
-            {frequency ? ` · Searches run ${frequencyLabel(frequency)}` : ''}
+            {scheduleNote}
           </p>
         </Link>
       ) : (

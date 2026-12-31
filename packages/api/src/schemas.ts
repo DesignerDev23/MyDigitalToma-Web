@@ -118,6 +118,19 @@ export const collectionRunSchema = z.object({
 export const collectionRunDetailSchema = collectionRunSchema.extend({
   logs: list(z.object({ id, connector_code: nstr, level: choice('info', 'warn', 'error'), message: str, created_at: ts })),
 });
+export const collectionScheduleModes = ['plan', 'interval', 'daily'] as const;
+export const collectionSettingsSchema = z.object({
+  enabled: bool,
+  scheduleMode: choice(...collectionScheduleModes),
+  intervalMinutes: nnum,
+  dailyTime: nstr,
+  timezone: str,
+  planFrequencyMinutes: num,
+  effectiveIntervalMinutes: nnum,
+  platformEnabled: bool,
+  lastRunAt: nts,
+  nextRunAt: nts,
+});
 
 // Mentions and analysis
 export const mentionSchema = z.object({
@@ -405,6 +418,8 @@ export type RssFeed = Out<typeof rssFeedSchema>;
 export type FacebookPage = Out<typeof facebookPageSchema>;
 export type CollectionRun = Out<typeof collectionRunSchema>;
 export type CollectionRunDetail = Out<typeof collectionRunDetailSchema>;
+export type CollectionScheduleMode = (typeof collectionScheduleModes)[number];
+export type CollectionSettings = Out<typeof collectionSettingsSchema>;
 export type Mention = Out<typeof mentionSchema>;
 export type MentionDetail = Out<typeof mentionDetailSchema>;
 export type AnalysisState = Out<typeof analysisStateSchema>;

@@ -26,6 +26,12 @@ const msg = s.messageSchema;
 type MemberRole = 'admin' | 'analyst' | 'viewer';
 type Email = { email: string };
 type Enabled = { enabled: boolean };
+export interface CollectionSettingsInput {
+  enabled?: boolean;
+  scheduleMode?: 'plan' | 'interval' | 'daily';
+  intervalMinutes?: number;
+  dailyTime?: string;
+}
 
 export interface RegisterInput {
   email: string;
@@ -149,6 +155,8 @@ export const endpoints = {
   createFacebookPage: e<typeof s.facebookPageSchema, { pageUrl: string; pageName?: string }>('POST /facebook-pages', s.facebookPageSchema),
   updateFacebookPage: e<typeof s.facebookPageSchema, Enabled>('PATCH /facebook-pages/:id', s.facebookPageSchema),
   deleteFacebookPage: e('DELETE /facebook-pages/:id', msg),
+  collectionSettings: e('GET /collection/settings', s.collectionSettingsSchema),
+  updateCollectionSettings: e<typeof s.collectionSettingsSchema, CollectionSettingsInput>('PATCH /collection/settings', s.collectionSettingsSchema),
   startCollection: e('POST /collection/runs', s.collectionStartedSchema),
   collectionRuns: e('GET /collection/runs', arr(s.collectionRunSchema)),
   collectionRun: e('GET /collection/runs/:id', s.collectionRunDetailSchema),

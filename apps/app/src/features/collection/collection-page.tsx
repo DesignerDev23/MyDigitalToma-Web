@@ -9,6 +9,7 @@ import { formatDateTime, frequencyLabel, plural, statusOf } from '../../lib/labe
 import { useCan, useMonitoringPaused } from '../../permissions/gate';
 import { timeAgo } from '../../shell/notifications';
 import { CollectButton, runDuration, triggerLabel, useCollectionRuns, useRunCompletion } from './collection';
+import { CollectionSettingsCard } from './collection-settings';
 
 const icons = { completed: Check, failed: X, running: Radar, pending: Clock };
 
@@ -22,16 +23,29 @@ export default function CollectionPage() {
   const navigate = useNavigate();
   const tz = useTimeZone();
   useRunCompletion(runs.data?.[0]);
-  const frequency = credits.usage.data?.limits.check_frequency_minutes;
+  const schedule = useEndpoint('collectionSettings');
+  const frequency = schedule.data?.effectiveIntervalMinutes ?? credits.usage.data?.limits.check_frequency_minutes;
   const noKeywords = !!keywords.data && !keywords.data.some((k) => k.kind === 'include');
+  const description = !schedule.data
+    ? 'Every search for new mentions is recorded here.'
+    : !schedule.data.enabled
+      ? 'Automatic search is off. You can still search yourself, and every search is recorded here.'
+      : schedule.data.scheduleMode === 'daily'
+        ? `MyDigitalToma searches once a day at ${schedule.data.dailyTime ?? '09:00'}. You can also search yourself.`
+        : frequency
+          ? `MyDigitalToma searches for new mentions ${frequencyLabel(frequency)}. You can also search yourself.`
+          : 'Every search for new mentions is recorded here.';
 
   return (
     <>
       <PageHeader
         title="Collection runs"
-        description={frequency ? `MyDigitalToma searches for new mentions ${frequencyLabel(frequency)}. You can also search yourself.` : 'Every search for new mentions is recorded here.'}
+        description={description}
         actions={<CollectButton />}
       />
+      <div className="mb-5">
+        <CollectionSettingsCard />
+      </div>
       {paused && <PausedNote>New searches are paused until your plan is renewed.</PausedNote>}
       {noKeywords && (
         <Banner

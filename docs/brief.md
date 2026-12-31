@@ -236,7 +236,10 @@ Facebook pages:
 
 ### Collection runs
 
-Collection runs automatically about every `usage.limits.check_frequency_minutes` while the subscription is trialing or active. Results are cached for 30 minutes, so discourage repeated manual runs.
+Automatic searches follow the workspace schedule while the subscription is trialing or active. The default is the plan frequency. Owners and admins can turn automatic search off, choose a slower interval, or search once a day. Manual searches still work when automatic search is off. Results are cached for 30 minutes, so discourage repeated manual runs.
+
+- `GET /collection/settings` (`collection.read`) -> `{ enabled, scheduleMode ("plan"|"interval"|"daily"), intervalMinutes, dailyTime, timezone, planFrequencyMinutes, effectiveIntervalMinutes, platformEnabled, lastRunAt, nextRunAt }`.
+- `PATCH /collection/settings` (`org.update`) `{ enabled?, scheduleMode?, intervalMinutes?, dailyTime? }` -> the same settings.
 
 - `POST /collection/runs` (`collection.run`) -> `{ id, status: "pending" }`. Require at least one include keyword in the UI first.
 - `GET /collection/runs` (`collection.read`) -> latest 50 `[{ id, trigger ("manual"|"schedule"), status ("pending"|"running"|"completed"|"failed"), started_at, finished_at, mentions_saved, error_message, created_at }]`.

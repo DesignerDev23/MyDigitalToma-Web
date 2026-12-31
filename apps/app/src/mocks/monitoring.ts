@@ -123,6 +123,12 @@ export function createMonitoring(orgId: string, name: string, empty = false) {
     feeds: [{ id: uid(61, 1), organization_id: null, url: 'https://example.com/feed', title: 'National business news', enabled: true, last_fetched_at: ago(0.1), last_error: null, created_at: ago(30) }] as RssFeed[],
     pages: [] as FacebookPage[],
     runs: empty ? [] : [run(1, 0.1, 'completed', 6), run(2, 0.6, 'completed', 3), run(3, 1.2, 'failed', 0), run(4, 2, 'completed', 9)],
+    collection: {
+      enabled: true,
+      scheduleMode: 'plan' as 'plan' | 'interval' | 'daily',
+      intervalMinutes: null as number | null,
+      dailyTime: null as string | null,
+    },
     mentions,
     competitors: empty ? [] : [competitor],
     competitorMentions: new Map<string, CompetitorMention[]>([[competitor.id, competitorMentions]]),
@@ -165,6 +171,24 @@ interface Ctx {
 }
 const fail = (status: number, code: string, message: string) => HttpResponse.json({ error: { code, message } }, { status });
 const missing = () => fail(404, 'NOT_FOUND', 'Not found');
+
+function collectionSettings(db: Monitoring) {
+  const plan = 60;
+  const interval = db.collection.scheduleMode === 'interval' ? Math.max(db.collection.intervalMinutes ?? plan, plan) : db.collection.scheduleMode === 'plan' ? plan : null;
+  const last = db.runs[0]?.created_at ?? null;
+  return {
+    enabled: db.collection.enabled,
+    scheduleMode: db.collection.scheduleMode,
+    intervalMinutes: db.collection.intervalMinutes,
+    dailyTime: db.collection.scheduleMode === 'daily' ? (db.collection.dailyTime ?? '09:00') : db.collection.dailyTime,
+    timezone: db.org.timezone,
+    planFrequencyMinutes: plan,
+    effectiveIntervalMinutes: interval,
+    platformEnabled: true,
+    lastRunAt: last,
+    nextRunAt: db.collection.enabled ? new Date(Date.now() + (interval ?? 60) * 60_000).toISOString() : null,
+  };
+}
 
 export function monitoringHandlers(resolve: (request: Request) => Monitoring | Response, userId: string, delay = 0) {
   const wait = () => (delay ? new Promise((r) => setTimeout(r, delay)) : undefined);
@@ -296,6 +320,21 @@ export function monitoringHandlers(resolve: (request: Request) => Monitoring | R
     }),
     on('delete', '/facebook-pages/:id', ({ db, id }) => drop(db.pages, id)),
 
+    on('get', '/collection/settings', ({ db }) => collectionSettings(db)),
+    on('patch', '/collection/settings', ({ db, body }) => {
+      if (body.enabled !== undefined) db.collection.enabled = !!body.enabled;
+      if (body.scheduleMode) db.collection.scheduleMode = body.scheduleMode;
+      if (body.intervalMinutes !== undefined) db.collection.intervalMinutes = Number(body.intervalMinutes);
+      if (body.dailyTime) db.collection.dailyTime = String(body.dailyTime);
+      if (db.collection.scheduleMode === 'interval') {
+        const plan = 60;
+        const interval = db.collection.intervalMinutes ?? plan;
+        if (interval < plan) return fail(400, 'VALIDATION_ERROR', `Searches cannot run more often than every ${plan} minutes on this plan`);
+        db.collection.intervalMinutes = interval;
+      }
+      if (db.collection.scheduleMode === 'daily' && !db.collection.dailyTime) db.collection.dailyTime = '09:00';
+      return collectionSettings(db);
+    }),
     on('get', '/collection/runs', ({ db }) => db.runs.map((r) => summary(advance(db, r)))),
     on('post', '/collection/runs', ({ db }) => {
       const r: CollectionRunDetail = { id: fresh(), trigger: 'manual', status: 'pending', started_at: null, finished_at: null, mentions_saved: 0, error_message: null, created_at: now(), logs: [] };
